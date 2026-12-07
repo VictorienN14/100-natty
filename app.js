@@ -131,6 +131,39 @@ async function loadCiqual() {
   } catch (e) { console.error(e); toast("Base Ciqual indisponible : recharge l'appli avec une connexion."); }
 }
 
+/* ------------------------------------------------------------------ illustrations des aliments */
+// Ciqual n'a pas de photos : une illustration par mot-clé du nom, sinon par groupe d'aliments.
+const EMOJI_WORDS = [
+  ["pomme de terre", "🥔"], ["patate douce", "🍠"], ["frites", "🍟"], ["chips", "🥔"], ["tomate", "🍅"], ["banane", "🍌"], ["pomme", "🍎"], ["poire", "🍐"], ["peche", "🍑"], ["nectarine", "🍑"], ["abricot", "🍑"],
+  ["cerise", "🍒"], ["fraise", "🍓"], ["framboise", "🫐"], ["myrtille", "🫐"], ["raisin", "🍇"], ["orange", "🍊"], ["mandarine", "🍊"], ["clementine", "🍊"], ["citron", "🍋"], ["pamplemousse", "🍊"],
+  ["ananas", "🍍"], ["mangue", "🥭"], ["kiwi", "🥝"], ["melon", "🍈"], ["pasteque", "🍉"], ["noix de coco", "🥥"], ["coco", "🥥"], ["avocat", "🥑"], ["olive", "🫒"], ["prune", "🫐"], ["figue", "🍇"], ["datte", "🌴"],
+  ["carotte", "🥕"], ["brocoli", "🥦"], ["chou", "🥬"], ["salade", "🥗"], ["laitue", "🥬"], ["epinard", "🥬"], ["mache", "🥬"], ["concombre", "🥒"], ["courgette", "🥒"], ["cornichon", "🥒"], ["aubergine", "🍆"],
+  ["poivron", "🫑"], ["piment", "🌶️"], ["mais", "🌽"], ["champignon", "🍄"], ["oignon", "🧅"], ["echalote", "🧅"], ["ail", "🧄"], ["haricot vert", "🫛"], ["petits pois", "🫛"], ["pois", "🫛"], ["haricot", "🫘"],
+  ["lentille", "🫘"], ["pois chiche", "🫘"], ["feve", "🫘"], ["soja", "🫘"], ["tofu", "🧈"], ["courge", "🎃"], ["potiron", "🎃"], ["citrouille", "🎃"], ["asperge", "🌱"], ["artichaut", "🌱"], ["radis", "🌱"], ["betterave", "🌱"],
+  ["riz", "🍚"], ["pates", "🍝"], ["spaghetti", "🍝"], ["lasagne", "🍝"], ["nouille", "🍜"], ["semoule", "🍚"], ["couscous", "🍲"], ["quinoa", "🍚"], ["boulgour", "🍚"], ["avoine", "🥣"], ["muesli", "🥣"], ["cereales", "🥣"], ["petales", "🥣"],
+  ["pain", "🍞"], ["baguette", "🥖"], ["biscotte", "🍞"], ["croissant", "🥐"], ["brioche", "🍞"], ["crepe", "🥞"], ["pancake", "🥞"], ["gaufre", "🧇"], ["galette", "🥞"], ["pizza", "🍕"], ["sandwich", "🥪"], ["burger", "🍔"], ["hamburger", "🍔"], ["kebab", "🥙"], ["wrap", "🌯"], ["tarte", "🥧"], ["quiche", "🥧"],
+  ["oeuf", "🥚"], ["omelette", "🍳"], ["lait", "🥛"], ["yaourt", "🥛"], ["skyr", "🥛"], ["fromage blanc", "🥛"], ["fromage", "🧀"], ["mozzarella", "🧀"], ["emmental", "🧀"], ["camembert", "🧀"], ["comte", "🧀"], ["beurre", "🧈"], ["creme", "🥛"],
+  ["poulet", "🍗"], ["dinde", "🍗"], ["canard", "🍗"], ["boeuf", "🥩"], ["steak", "🥩"], ["veau", "🥩"], ["agneau", "🥩"], ["mouton", "🥩"], ["porc", "🥓"], ["lardon", "🥓"], ["bacon", "🥓"], ["jambon", "🥓"], ["saucisse", "🌭"], ["merguez", "🌭"], ["saucisson", "🥓"], ["pate", "🥓"],
+  ["saumon", "🐟"], ["thon", "🐟"], ["cabillaud", "🐟"], ["sardine", "🐟"], ["maquereau", "🐟"], ["truite", "🐟"], ["poisson", "🐟"], ["crevette", "🦐"], ["crabe", "🦀"], ["homard", "🦞"], ["moule", "🦪"], ["huitre", "🦪"], ["calamar", "🦑"], ["poulpe", "🐙"], ["sushi", "🍣"],
+  ["chocolat", "🍫"], ["bonbon", "🍬"], ["miel", "🍯"], ["sucre", "🍬"], ["confiture", "🍓"], ["glace", "🍨"], ["sorbet", "🍧"], ["gateau", "🍰"], ["cake", "🍰"], ["cookie", "🍪"], ["biscuit", "🍪"], ["donut", "🍩"], ["beignet", "🍩"], ["compote", "🍎"],
+  ["noix", "🥜"], ["cacahuete", "🥜"], ["amande", "🥜"], ["noisette", "🌰"], ["chataigne", "🌰"], ["pistache", "🥜"], ["graine", "🌻"], ["huile", "🫒"], ["sauce", "🥫"], ["ketchup", "🥫"], ["mayonnaise", "🥫"], ["moutarde", "🥫"], ["soupe", "🥣"], ["bouillon", "🥣"], ["veloute", "🥣"],
+  ["eau", "💧"], ["cafe", "☕"], ["the", "🍵"], ["jus", "🧃"], ["nectar", "🧃"], ["soda", "🥤"], ["cola", "🥤"], ["sirop", "🥤"], ["boisson", "🥤"], ["biere", "🍺"], ["vin", "🍷"], ["cidre", "🍺"], ["champagne", "🥂"], ["sel", "🧂"],
+];
+const EMOJI_GROUPS = [
+  ["salade", "🥗"], ["soupe", "🥣"], ["plats", "🍲"], ["pizza", "🍕"], ["sandwich", "🥪"], ["feuillete", "🥐"], ["legume", "🥦"], ["pommes de terre", "🥔"], ["legumineuse", "🫘"], ["fruits a coque", "🥜"], ["fruit", "🍎"],
+  ["pates", "🍝"], ["pain", "🍞"], ["aperitif", "🥨"], ["farine", "🌾"], ["viande", "🥩"], ["charcuterie", "🥓"], ["poisson", "🐟"], ["mollusque", "🦐"], ["mer", "🐟"], ["oeuf", "🥚"], ["lait", "🥛"], ["fromage", "🧀"], ["creme", "🥛"],
+  ["eau", "💧"], ["boisson", "🥤"], ["alcool", "🍷"], ["sucre", "🍯"], ["chocolat", "🍫"], ["confiserie", "🍬"], ["confiture", "🍓"], ["viennoiserie", "🥐"], ["biscuit", "🍪"], ["cereale", "🥣"], ["barre", "🍫"], ["gateau", "🍰"],
+  ["glace", "🍨"], ["sorbet", "🍧"], ["beurre", "🧈"], ["huile", "🫒"], ["margarine", "🧈"], ["sauce", "🥫"], ["condiment", "🧂"], ["sel", "🧂"], ["epice", "🌶️"], ["herbe", "🌿"], ["algue", "🌿"], ["vegetarien", "🌱"], ["infantile", "🍼"],
+];
+function foodEmoji(name, group) {
+  const n = " " + norm(name) + " ", first = " " + norm(String(name).split(",")[0]) + " ";
+  for (const [k, e] of EMOJI_WORDS) if (first.includes(" " + k)) return e;
+  for (const [k, e] of EMOJI_WORDS) if (n.includes(" " + k + " ")) return e;
+  const g = norm(group || "");
+  for (const [k, e] of EMOJI_GROUPS) if (g.includes(k)) return e;
+  return "🍽️";
+}
+
 /* ------------------------------------------------------------------ données */
 function emptyData() {
   return {
@@ -173,9 +206,9 @@ const ui = { tab: "day", day: today(), showMicros: false, bilan: 7, foodQ: "", l
 function item(ref) {
   if (!ref) return null;
   const [t, id] = [ref.slice(0, 1), ref.slice(2)];
-  if (t === "c") { const c = CQ.byCode.get(+id); return c ? { ref, kind: "ciqual", name: c.name, sub: c.group, per100: c.per100, units: [], code: c.code } : null; }
-  if (t === "f") { const f = data.foods[id]; return f ? { ref, kind: "food", name: f.name, sub: [f.brand, f.src === "off" ? "Open Food Facts" : "Ma fiche"].filter(Boolean).join(" · "), per100: f.per100 || {}, units: f.units || [], food: f, del: f.del } : null; }
-  if (t === "r") { const r = data.recipes[id]; if (!r) return null; const rt = recipeTotals(r); return { ref, kind: "recipe", name: r.name, sub: "Plat · " + fmt(rt.portion.kcal) + " kcal la portion", recipe: r, rt, del: r.del }; }
+  if (t === "c") { const c = CQ.byCode.get(+id); return c ? { ref, kind: "ciqual", name: c.name, sub: c.group, per100: c.per100, units: [], code: c.code, emoji: foodEmoji(c.name, c.group) } : null; }
+  if (t === "f") { const f = data.foods[id]; return f ? { ref, kind: "food", name: f.name, sub: [f.brand, f.src === "off" ? "Open Food Facts" : "Ma fiche"].filter(Boolean).join(" · "), per100: f.per100 || {}, units: f.units || [], food: f, del: f.del, img: f.img, emoji: foodEmoji(f.name, "") } : null; }
+  if (t === "r") { const r = data.recipes[id]; if (!r) return null; const rt = recipeTotals(r); return { ref, kind: "recipe", name: r.name, sub: "Plat · " + fmt(rt.portion.kcal) + " kcal la portion", recipe: r, rt, del: r.del, img: r.img, emoji: foodEmoji(r.name, "plats") }; }
   return null;
 }
 function recipeTotals(r) {
@@ -382,7 +415,7 @@ const OFF_MAP = [
   ["b9", "vitamin-b9_100g", 1e6], ["b12", "vitamin-b12_100g", 1e6],
 ];
 async function offLookup(code) {
-  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_fr,brands,nutriments,serving_quantity`, { cache: "no-store" });
+  const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(code)}.json?fields=code,product_name,product_name_fr,brands,nutriments,serving_quantity,image_front_small_url,image_front_thumb_url,image_small_url`, { cache: "no-store" });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error("Open Food Facts a répondu " + r.status);
   const j = await r.json();
@@ -395,7 +428,8 @@ async function offLookup(code) {
   for (const [k, f, m] of OFF_MAP) if (n[f] != null && isFinite(+n[f])) per100[k] = Math.round(+n[f] * m * 1000) / 1000;
   const units = [];
   if (+p.serving_quantity > 0) units.push({ n: "portion", g: +p.serving_quantity });
-  return { name: (p.product_name_fr || p.product_name || "").trim(), brand: (p.brands || "").split(",")[0].trim(), barcode: code, per100, units, complete: per100.kcal != null && per100.prot != null && per100.glu != null && per100.lip != null };
+  const img = p.image_front_small_url || p.image_small_url || p.image_front_thumb_url || null;
+  return { name: (p.product_name_fr || p.product_name || "").trim(), brand: (p.brands || "").split(",")[0].trim(), barcode: code, per100, units, img: img && /^https:\/\/[a-z.]*openfoodfacts\.org\//.test(img) ? img : null, complete: per100.kcal != null && per100.prot != null && per100.glu != null && per100.lip != null };
 }
 function foodByBarcode(code) {
   const list = Object.values(data.foods).filter((f) => f.barcode === code && !f.del);
@@ -456,6 +490,28 @@ function fileToJpeg(file, max, quality) {
     img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("image illisible")); };
     img.src = url;
   });
+}
+// vignette carrée (recadrée au centre), gardée dans les données : ~10 Ko
+function fileToThumb(file, size = 240) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const img = new Image();
+    img.onload = () => {
+      const m = Math.min(img.width, img.height), c = document.createElement("canvas"); c.width = c.height = size;
+      c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, size, size); URL.revokeObjectURL(url);
+      res(c.toDataURL("image/jpeg", 0.72));
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("image illisible")); };
+    img.src = url;
+  });
+}
+function photoRow(img, label) {
+  return `<div class="photo-row"><span class="thumb big ${img ? "t-img" : "t-food"}" id="pThumb">${img ? `<img src="${esc(img)}" alt="">` : "<b>📷</b>"}</span>
+    <div><button class="btn small" id="pTake">${ic("camera")} ${img ? "Changer la photo" : label}</button>${img ? `<button class="linkbtn" id="pDel">Retirer</button>` : ""}</div></div>`;
+}
+function bindPhotoRow(s, get, set) {
+  const draw = () => { const img = get(); s.$("#pThumb").className = "thumb big " + (img ? "t-img" : "t-food"); s.$("#pThumb").innerHTML = img ? `<img src="${esc(img)}" alt="">` : "<b>📷</b>"; s.$("#pTake").innerHTML = ic("camera") + (img ? " Changer la photo" : " Ajouter une photo"); };
+  s.$("#pTake").onclick = async () => { const f = await pickPhoto(); if (!f) return; try { set(await fileToThumb(f)); draw(); } catch (e) { toast("Photo illisible."); } };
+  if (s.$("#pDel")) s.$("#pDel").onclick = (e) => { set(null); draw(); e.target.remove(); };
 }
 function pickPhoto() {
   return new Promise((res) => {
@@ -556,10 +612,9 @@ function macroCard(k, label, val, target, unit, max) {
     <div class="mring">${ring(val, target, 64, 6, over ? "over" : "")}<span class="mic">${ic(k)}</span></div></div>`;
 }
 function thumb(it) {
-  const kind = !it ? "food" : it.kind === "recipe" ? "recipe" : it.food && it.food.src === "off" ? "off" : it.kind;
-  const icn = { recipe: "plate", off: "barcode", ciqual: "apple", food: "edit" }[kind] || "apple";
-  const letter = it ? esc(it.name.trim().charAt(0).toUpperCase()) : "?";
-  return `<span class="thumb t-${kind}" aria-hidden="true"><b>${letter}</b>${ic(icn)}</span>`;
+  const kind = !it ? "food" : it.kind === "recipe" ? "recipe" : it.food && it.food.src === "off" ? "off" : it.kind || "food";
+  if (it && it.img) return `<span class="thumb t-img"><img src="${esc(it.img)}" alt="" loading="lazy"><b>${esc(it.emoji || "🍽️")}</b></span>`;
+  return `<span class="thumb t-${kind}" aria-hidden="true"><b>${esc((it && it.emoji) || foodEmoji(it ? it.name : "", ""))}</b></span>`;
 }
 function entryCard(e) {
   const it = item(e.ref), n = entryNut(e);
@@ -758,13 +813,13 @@ function scanFlow(onRef) {
     try { p = await offLookup(code); } catch (e) { err = e; }
     s.close();
     if (p && p.complete) {
-      const f = { id: uid(), src: "off", barcode: code, name: p.name || "Produit " + code, brand: p.brand, per100: p.per100, units: p.units };
+      const f = { id: uid(), src: "off", barcode: code, name: p.name || "Produit " + code, brand: p.brand, per100: p.per100, units: p.units, img: p.img };
       touch(f); data.foods[f.id] = f; changed();
       return onRef("f:" + f.id);
     }
     const why = err ? "Open Food Facts ne répond pas pour l'instant." : p ? "La fiche Open Food Facts de ce produit est incomplète." : "Ce produit n'est pas dans Open Food Facts.";
     toast(why + " Crée ta fiche à partir de l'étiquette.", 4500);
-    foodForm({ barcode: code, name: p ? p.name : "", brand: p ? p.brand : "", per100: p ? p.per100 : {}, units: p ? p.units : [] }, { onSaved: (f) => onRef("f:" + f.id) });
+    foodForm({ barcode: code, name: p ? p.name : "", brand: p ? p.brand : "", per100: p ? p.per100 : {}, units: p ? p.units : [], img: p ? p.img : null }, { onSaved: (f) => onRef("f:" + f.id) });
   };
   s.$("#go").onclick = () => found(s.$("#code").value);
   s.$("#code").onkeydown = (e) => { if (e.key === "Enter") found(s.$("#code").value); };
@@ -792,6 +847,7 @@ function foodForm(f, { onSaved, autoPhoto, isFix } = {}) {
       <div id="pPrev"></div>
       ${hasKey ? "" : `<p class="soft small">Sans clé Claude (Réglages), la photo s'affiche ici pour recopier les valeurs facilement.</p>`}
     </div>
+    ${photoRow(f.img, "Photo du produit")}
     <label class="field"><span>Nom</span><input id="fName" value="${esc(f.name || "")}" placeholder="ex. Skyr nature" autocomplete="off"></label>
     <div class="two">
       <label class="field"><span>Marque</span><input id="fBrand" value="${esc(f.brand || "")}" autocomplete="off"></label>
@@ -833,6 +889,8 @@ function foodForm(f, { onSaved, autoPhoto, isFix } = {}) {
       }
     } catch (e) { toast("Photo illisible : " + e.message); }
   };
+  let pimg = f.img || null;
+  bindPhotoRow(s, () => pimg, (v) => (pimg = v));
   s.$("#photoBtn").onclick = takePhoto;
   if (autoPhoto) setTimeout(takePhoto, 300);
   s.$("#save").onclick = async () => {
@@ -847,6 +905,7 @@ function foodForm(f, { onSaved, autoPhoto, isFix } = {}) {
     const units = [0, 1, 2].map((i) => ({ n: s.$(`[data-un="${i}"]`).value.trim(), g: num(s.$(`[data-ug="${i}"]`).value) })).filter((u) => u.n && u.g > 0);
     const out = isNew ? { id: uid(), src: "perso" } : data.foods[f.id];
     Object.assign(out, { name, brand: s.$("#fBrand").value.trim(), barcode: s.$("#fCode").value.replace(/\D/g, ""), per100, units, src: "perso" });
+    if (pimg) out.img = pimg; else delete out.img;
     if (f.base) out.base = f.base;
     touch(out); data.foods[out.id] = out;
     // une fiche perso avec le même code-barres remplace la version Open Food Facts mise en cache
@@ -876,6 +935,7 @@ function recipeForm(r) {
   const isNew = !r || !data.recipes[r.id];
   const w = r ? JSON.parse(JSON.stringify(r)) : { id: uid(), name: "", items: [], portions: 1, cooked: null };
   const s = sheet(isNew ? "Nouveau plat" : "Modifier le plat", `
+    ${photoRow(w.img, "Photo du plat")}
     <label class="field"><span>Nom du plat</span><input id="rName" value="${esc(w.name)}" placeholder="ex. Pancake protéiné" autocomplete="off"></label>
     <h4 class="list-hd">Ingrédients (poids crus, tels que pesés)</h4>
     <div id="ings"></div>
@@ -907,6 +967,7 @@ function recipeForm(r) {
       <p class="soft small">Plat entier : ${fmt(rt.tot.kcal)} kcal · ${fmt(rt.raw)} g d'ingrédients${w.cooked ? " → " + fmt(w.cooked) + " g cuit" : ""}.</p></div>` : "";
   };
   s.$("#rPort").oninput = sum; s.$("#rCooked").oninput = sum;
+  bindPhotoRow(s, () => w.img, (v) => { if (v) w.img = v; else delete w.img; });
   s.$("#addIng").onclick = () => pickFood((it) => { w.items.push({ ref: it.ref, g: 100 }); draw(); setTimeout(() => { const l = s.$$("[data-ig]").pop(); l && (l.focus(), l.select()); }, 50); });
   draw();
   s.$("#save").onclick = () => {
@@ -1170,6 +1231,19 @@ function renderWelcome() {
   $("#wLocal").onclick = () => { data = emptyData(); store.mode = "local"; localStorage.setItem(LS.mode, "local"); saveLocal(); render(); };
 }
 
+// produits scannés avant l'ajout des photos : on récupère leur image une fois
+let backfilled = false;
+async function backfillOffImages() {
+  if (backfilled || !data) return; backfilled = true;
+  const list = Object.values(data.foods).filter((f) => f.src === "off" && !f.del && !f.img && !f.noImg && f.barcode).slice(0, 15);
+  let n = 0;
+  for (const f of list) {
+    try { const p = await offLookup(f.barcode); if (p && p.img) { f.img = p.img; } else f.noImg = true; touch(f); n++; } catch { break; }
+  }
+  if (n) changed();
+}
+// image introuvable (hors ligne, produit supprimé…) : on affiche l'illustration à la place
+document.addEventListener("error", (e) => { const t = e.target; if (t && t.tagName === "IMG" && t.closest(".thumb")) { t.closest(".thumb").classList.add("t-broken"); t.remove(); } }, true);
 /* ------------------------------------------------------------------ démarrage */
 async function boot() {
   $$("#tabs button").forEach((b) => (b.onclick = () => goTab(b.dataset.tab)));
@@ -1183,6 +1257,7 @@ async function boot() {
     render(); sync();
   } else if (mode === "local" && data) { store.mode = "local"; render(); }
   else { data = null; render(); }
+  setTimeout(backfillOffImages, 4000);
   if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 }
 // pour les tests

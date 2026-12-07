@@ -8,7 +8,7 @@ import json, sys, re, openpyxl
 
 # clé appli -> (début du libellé de colonne Ciqual, colonne de repli éventuelle)
 COLS = [
-    ("kcal", "Energie, Règlement UE N° 1169 2011 (kcal 100 g)"),
+    ("kcal", "Energie, Règlement UE N° 1169 2011 (kcal 100 g)", "Energie, N x facteur Jones, avec fibres (kcal 100 g)"),
     ("prot", "Protéines, N x facteur de Jones (g 100 g)", "Protéines, N x 6.25 (g 100 g)"),
     ("glu", "Glucides (g 100 g)"),
     ("suc", "Sucres (g 100 g)"),

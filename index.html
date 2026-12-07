@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self' https://api.github.com https://world.openfoodfacts.org https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org; media-src 'self' blob: mediastream:; connect-src 'self' https://api.github.com https://world.openfoodfacts.org https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>100 % Natty</title>
 <meta name="theme-color" content="#FFFFFF">
@@ -155,8 +155,14 @@ main{max-width:620px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 
 .meal-empty{appearance:none;width:100%;border:1.5px dashed var(--line);background:none;border-radius:18px;padding:14px;color:var(--ink3);font-weight:500;cursor:pointer}
 .ecard{appearance:none;display:flex;width:100%;gap:12px;align-items:stretch;background:var(--panel);border:0;border-radius:20px;padding:8px;margin:0 0 8px;box-shadow:var(--shadow);text-align:left;cursor:pointer}
 .thumb{position:relative;flex:none;width:72px;min-height:72px;border-radius:15px;display:grid;place-items:center;overflow:hidden;background:var(--tb,#EEF4EC)}
-.thumb b{font:800 30px/1 var(--font-d);color:var(--tc,#4C8A5A);opacity:.9}
-.thumb .ic{position:absolute;right:6px;bottom:6px;width:15px;height:15px;color:var(--tc,#4C8A5A);opacity:.7}
+.qty-hd .thumb{width:64px;min-height:64px;height:64px}
+.thumb b{font:400 36px/1 "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.thumb.t-img{background:#fff}
+.thumb.t-img b{display:none}.thumb.t-broken b{display:block}
+.thumb.big{width:84px;min-height:84px;height:84px;border-radius:20px}
+.photo-row{display:flex;align-items:center;gap:14px;margin:6px 0 4px}
+.btn.small{min-height:42px;font-size:14px;padding:0 14px}
 .t-recipe{--tb:#FDF0E1;--tc:#C97A2B} .t-off{--tb:#E8EFFC;--tc:#4A70C0} .t-food{--tb:#F3EAFB;--tc:#8A5CC0} .t-ciqual{--tb:#E9F5EC;--tc:#3E8A55}
 @media (prefers-color-scheme:dark){.t-recipe{--tb:#3A2C1C}.t-off{--tb:#1E2840}.t-food{--tb:#2E2238}.t-ciqual{--tb:#1C3224}}
 .ecard-b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:2px 6px 2px 0}
@@ -204,7 +210,7 @@ main{max-width:620px;margin:0 auto;padding:calc(8px + env(safe-area-inset-top)) 
 #res .list-hd{margin:12px 2px 2px}
 .result{appearance:none;display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;border:0;background:none;text-align:left;padding:11px 4px;border-top:1px solid var(--line2);cursor:pointer}
 .result:first-child,.list-hd+.result{border-top:0}
-.result .thumb{width:46px;min-height:46px;border-radius:12px}.result .thumb b{font-size:20px}.result .thumb .ic{display:none}
+.result .thumb{width:48px;min-height:48px;height:48px;border-radius:13px}.result .thumb b{font-size:24px}
 .result-name{display:flex;flex-direction:column;min-width:0;font-weight:550}
 .result-name small{font-weight:400;color:var(--ink3);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .result-side{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
