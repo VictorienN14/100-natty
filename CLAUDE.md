@@ -5,7 +5,7 @@ Publiée par GitHub Pages depuis la racine de ce dépôt.
 
 ## Règle absolue : aucune donnée personnelle dans ce dépôt
 
-Ce dépôt est **public**. Les données (repas, fiches perso, plats, objectifs, photos d'étiquettes)
+Ce dépôt est **public**. Les données (repas, fiches perso, plats, objectifs, poids, photos d'étiquettes)
 vivent dans le dépôt privé `100-natty-donnees`, fichier `natty-donnees.json` + dossier `photos/`.
 Ne jamais demander ni utiliser l'accès au dépôt de données. Ne jamais écrire de jeton ou de clé API dans le code.
 
@@ -13,7 +13,7 @@ Ne jamais demander ni utiliser l'accès au dépôt de données. Ne jamais écrir
 
 - `index.html` : page, styles (clair/sombre), barre d'onglets.
 - `app.js` : tout le code (pas d'étape de construction).
-  - Données : `{ prefs, foods, recipes, entries }`, chaque élément a un `id` et `u` (horodatage de modif).
+  - Données : `{ prefs, foods, recipes, entries, weights }`, chaque élément a un `id` et `u` (horodatage de modif).
     Suppression = `del: true`. `merge()` fusionne deux versions élément par élément (la plus récente gagne) :
     c'est ce qui permet d'écrire depuis le PC et l'iPhone sans conflit.
   - Références : `c:<code Ciqual>`, `f:<id fiche>`, `r:<id plat>`. Les fiches perso passent avant Ciqual
