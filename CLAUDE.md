@@ -13,7 +13,7 @@ Ne jamais demander ni utiliser l'accès au dépôt de données. Ne jamais écrir
 
 - `index.html` : page, styles (clair/sombre), barre d'onglets.
 - `app.js` : tout le code (pas d'étape de construction).
-  - Données : `{ prefs, foods, recipes, entries, weights }`, chaque élément a un `id` et `u` (horodatage de modif).
+  - Données : `{ prefs, foods, recipes, entries, weights, favs }`, chaque élément a un `id` et `u` (horodatage de modif).
     Suppression = `del: true`. `merge()` fusionne deux versions élément par élément (la plus récente gagne) :
     c'est ce qui permet d'écrire depuis le PC et l'iPhone sans conflit.
   - Références : `c:<code Ciqual>`, `f:<id fiche>`, `r:<id plat>`. Les fiches perso passent avant Ciqual

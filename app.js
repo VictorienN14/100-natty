@@ -120,6 +120,7 @@ const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
   barcode: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>',
 };
 const LOGO = `<svg class="logo" viewBox="0 0 110 110" aria-hidden="true"><rect width="110" height="110" rx="26" fill="#1F6B4A"/><circle cx="55" cy="57" r="28" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 220" transform="rotate(-60 55 57)"/><path d="M30 36 C 30 22, 42 14, 55 15 C 54 28, 44 37, 30 36 Z" fill="#9BE3BC"/><path d="M33 34 L51 19" stroke="#1F6B4A" stroke-width="1.8" stroke-linecap="round"/></svg>`;
@@ -180,13 +181,13 @@ function emptyData() {
   return {
     app: "100-natty", version: 1, updatedAt: now(),
     prefs: { u: 0, targets: { kcal: 2000, prot: 90, glu: 230, lip: 70, fib: 30 }, weightGoal: null },
-    foods: {}, recipes: {}, entries: {}, weights: {},
+    foods: {}, recipes: {}, entries: {}, weights: {}, favs: {},
   };
 }
 function migrate(d) {
   if (!d.prefs) d.prefs = emptyData().prefs;
   if (!d.prefs.targets) d.prefs.targets = emptyData().prefs.targets;
-  d.foods = d.foods || {}; d.recipes = d.recipes || {}; d.entries = d.entries || {}; d.weights = d.weights || {};
+  d.foods = d.foods || {}; d.recipes = d.recipes || {}; d.entries = d.entries || {}; d.weights = d.weights || {}; d.favs = d.favs || {};
   d.version = 1; d.app = "100-natty";
   return d;
 }
@@ -195,7 +196,7 @@ function migrate(d) {
 function merge(a, b) {
   const out = migrate(JSON.parse(JSON.stringify(b)));
   a = migrate(a);
-  for (const col of ["foods", "recipes", "entries", "weights"]) {
+  for (const col of ["foods", "recipes", "entries", "weights", "favs"]) {
     for (const [id, it] of Object.entries(a[col])) {
       const o = out[col][id];
       if (!o || (it.u || 0) > (o.u || 0)) out[col][id] = it;
@@ -259,6 +260,14 @@ function qtyLabel(e) {
   return fmt(e.qty) + " g";
 }
 
+/* ------------------------------------------------------------------ favoris */
+const favKey = (ref) => ref.replace(":", "_");
+function isFav(ref) { const f = data.favs[favKey(ref)]; return !!(f && f.on); }
+function toggleFav(ref) { const k = favKey(ref); const f = data.favs[k] || { id: k, ref }; f.on = !f.on; touch(f); data.favs[k] = f; changed(); return f.on; }
+function favItems({ recipes = true } = {}) {
+  return Object.values(data.favs).filter((f) => f.on).map((f) => item(f.ref)).filter((it) => it && !it.del && (recipes || it.kind !== "recipe")).sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
 /* ------------------------------------------------------------------ recherche */
 function search(q, { recipes = true, limit = 60 } = {}) {
   const words = norm(q).split(" ").filter(Boolean);
@@ -297,6 +306,7 @@ function search(q, { recipes = true, limit = 60 } = {}) {
     const sc = score(c.s, c.name);
     if (sc >= 0) res.push({ ref: "c:" + c.code, sc });
   }
+  for (const r of res) if (isFav(r.ref)) r.sc += 200;
   res.sort((a, b) => b.sc - a.sc);
   return res.slice(0, limit).map((r) => item(r.ref)).filter(Boolean);
 }
@@ -709,7 +719,7 @@ function guessMeal() { const h = new Date().getHours(); return h < 11 ? "matin" 
 function resultRow(it, extra = "") {
   const badge = { ciqual: "Ciqual", food: it.food && it.food.src === "off" ? "Scanné" : "Ma fiche", recipe: "Plat" }[it.kind];
   const kc = it.kind === "recipe" ? fmt(it.rt.portion.kcal) + " kcal/portion" : fmt(it.per100.kcal) + " kcal/100 g";
-  return `<button class="result" data-ref="${it.ref}">${thumb(it)}<span class="result-name grow">${esc(it.name)}<small>${esc(extra || it.sub || "")}</small></span><span class="result-side"><i class="badge b-${it.kind}">${badge}</i><small class="num">${kc}</small></span></button>`;
+  return `<button class="result" data-ref="${it.ref}">${thumb(it)}<span class="result-name grow">${esc(it.name)}<small>${esc(extra || it.sub || "")}</small></span><span class="result-side"><span class="rbadges">${isFav(it.ref) ? `<span class="star-on" title="Favori">${ic("star")}</span>` : ""}<i class="badge b-${it.kind}">${badge}</i></span><small class="num">${kc}</small></span></button>`;
 }
 function addSheet(meal) {
   const s = sheet("Ajouter", `
@@ -723,8 +733,10 @@ function addSheet(meal) {
   const show = () => {
     const q = s.$("#q").value;
     if (!q.trim()) {
-      const rc = recents();
-      s.$("#res").innerHTML = rc.length ? `<h4 class="list-hd">Récents</h4>` + rc.map((r) => resultRow(r.it, "Dernière fois : " + qtyLabel(r.last))).join("") : `<p class="empty">Cherche un aliment de la base Ciqual (aliments bruts et plats courants), un de tes plats, ou scanne un code-barres.</p>`;
+      const fav = favItems(), rc = recents().filter((r) => !isFav(r.it.ref));
+      const html = (fav.length ? `<h4 class="list-hd">${ic("star")} Favoris</h4>` + fav.map((it) => resultRow(it)).join("") : "")
+        + (rc.length ? `<h4 class="list-hd">Récents</h4>` + rc.map((r) => resultRow(r.it, "Dernière fois : " + qtyLabel(r.last))).join("") : "");
+      s.$("#res").innerHTML = html || `<p class="empty">Cherche un aliment de la base Ciqual (aliments bruts et plats courants), un de tes plats, ou scanne un code-barres. Touche l'étoile d'un aliment pour le garder en favori.</p>`;
     } else {
       const res = search(q);
       s.$("#res").innerHTML = res.length ? res.map((it) => resultRow(it)).join("") : `<p class="empty">Rien trouvé pour « ${esc(q)} ». Essaie un autre mot, ou crée une fiche.</p>`;
@@ -761,7 +773,8 @@ function qtySheet(it, { meal, entry, onDone } = {}) {
   let m = entry ? entry.meal : meal || guessMeal();
   const canFix = it.kind === "ciqual" || (it.kind === "food" && it.food.src === "off");
   const s = sheet(entry ? "Modifier" : "Ajouter", `
-    <div class="qty-hd">${thumb(it)}<div><h3>${esc(it.name)}</h3><p class="soft">${esc(it.sub || "")}</p></div></div>
+    <div class="qty-hd">${thumb(it)}<div class="grow"><h3>${esc(it.name)}</h3><p class="soft">${esc(it.sub || "")}</p></div>
+      <button class="fav-btn ${isFav(it.ref) ? "on" : ""}" id="fav" aria-pressed="${isFav(it.ref)}" aria-label="Favori">${ic("star")}</button></div>
     <div class="qty-box">
       <div class="stepper"><button id="minus" aria-label="Moins">${ic("minus")}</button>
         <input id="qty" class="num" type="text" inputmode="decimal" value="${qty != null ? String(qty).replace(".", ",") : ""}" aria-label="Quantité">
@@ -792,6 +805,7 @@ function qtySheet(it, { meal, entry, onDone } = {}) {
   };
   const step = (dir) => { const c = cur(); const st = c.u === "g" ? 10 : c.u === "p" ? 0.5 : 1; const v = Math.max(0, Math.round(((c.q || 0) + dir * st) * 100) / 100); s.$("#qty").value = String(v).replace(".", ","); upd(); };
   s.$("#minus").onclick = () => step(-1); s.$("#plus").onclick = () => step(1);
+  s.$("#fav").onclick = () => { const on = toggleFav(it.ref); s.$("#fav").classList.toggle("on", on); s.$("#fav").setAttribute("aria-pressed", on); toast(on ? "Ajouté aux favoris." : "Retiré des favoris."); };
   s.$("#qty").oninput = upd;
   s.$("#unit").onchange = () => { const c = cur(); s.$("#qty").value = c.u === "g" ? "100" : "1"; upd(); };
   upd();
@@ -1017,8 +1031,11 @@ function pickFood(onPick) {
     <div id="res"></div>`, { wide: true });
   const show = () => {
     const q = s.$("#q").value;
-    const list = q.trim() ? search(q, { recipes: false }) : recents(30).map((r) => r.it).filter((it) => it.kind !== "recipe");
-    s.$("#res").innerHTML = (q.trim() ? "" : list.length ? `<h4 class="list-hd">Récents</h4>` : "") + list.map((it) => resultRow(it)).join("");
+    if (q.trim()) s.$("#res").innerHTML = search(q, { recipes: false }).map((it) => resultRow(it)).join("");
+    else {
+      const fav = favItems({ recipes: false }), rc = recents(30).map((r) => r.it).filter((it) => it.kind !== "recipe" && !isFav(it.ref));
+      s.$("#res").innerHTML = (fav.length ? `<h4 class="list-hd">${ic("star")} Favoris</h4>` + fav.map((it) => resultRow(it)).join("") : "") + (rc.length ? `<h4 class="list-hd">Récents</h4>` + rc.map((it) => resultRow(it)).join("") : "");
+    }
     s.$$("[data-ref]").forEach((b) => (b.onclick = () => { s.close(); onPick(item(b.dataset.ref)); }));
   };
   s.$("#q").oninput = show; show(); setTimeout(() => s.$("#q").focus(), 250);
