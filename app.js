@@ -111,6 +111,7 @@ const ICONS = {
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
   barcode: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>',
 };
+const LOGO = `<svg class="logo" viewBox="0 0 110 110" aria-hidden="true"><rect width="110" height="110" rx="26" fill="#1F6B4A"/><circle cx="55" cy="57" r="28" fill="none" stroke="#FFFFFF" stroke-width="10" stroke-linecap="round" stroke-dasharray="132 220" transform="rotate(-60 55 57)"/><path d="M30 36 C 30 22, 42 14, 55 15 C 54 28, 44 37, 30 36 Z" fill="#9BE3BC"/><path d="M33 34 L51 19" stroke="#1F6B4A" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 const ic = (n, cls = "") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
 
 /* ------------------------------------------------------------------ Ciqual */
@@ -525,7 +526,7 @@ function streak() {
 function header(title, right = "") {
   return `<header class="page-hd"><h1>${title}</h1><div class="hd-right">${right}<span class="sync" id="sync" role="status"></span></div></header>`;
 }
-function brandTitle() { return `<span class="brand"><span class="brand-mark">100<small>%</small></span>Natty</span>`; }
+function brandTitle() { return `<span class="brand">${LOGO}Natty</span>`; }
 function streakPill() { return `<span class="pill-streak" title="Jours d'affilée avec au moins un repas noté">${ic("flame")}<b class="num">${streak()}</b></span>`; }
 function weekStart(k) { const d = parseDay(k); const wd = (d.getDay() + 6) % 7; return addDays(k, -wd); }
 function dayState(k) {
@@ -1223,7 +1224,7 @@ function codeDialog() {
 function renderWelcome() {
   $("#tabs").hidden = true; $("#fab").hidden = true;
   $("#main").innerHTML = `<section class="welcome">
-    <div class="logo-big" aria-hidden="true">100<span>%</span></div>
+    <div class="logo-big">${LOGO}</div>
     <h1>100 % Natty</h1>
     <p>Tes repas, tes calories, tes macros. Que du naturel.</p>
     <button class="btn pri block" id="wCode">Coller un code de configuration</button>
