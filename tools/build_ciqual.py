@@ -71,6 +71,11 @@ def main(src, dst):
                 v = val(r[i])
                 if v is not None: break
             vals.append(None if v is None else (int(v) if v == int(v) else round(v, 3)))
+        keys = [c[0] for c in COLS]
+        if vals[0] is None:  # calories absentes : estimées à partir des macros (4/4/9, fibres 2)
+            v = dict(zip(keys, vals))
+            if v["prot"] is not None and v["glu"] is not None and v["lip"] is not None:
+                vals[0] = round(v["prot"] * 4 + v["glu"] * 4 + v["lip"] * 9 + (v["fib"] or 0) * 2)
         foods.append([int(r[H["alim_code"]]), name, groups.index(g), vals])
     out = {
         "source": "Anses. 2025. Table de composition nutritionnelle des aliments Ciqual. https://ciqual.anses.fr/",
