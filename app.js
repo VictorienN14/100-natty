@@ -651,11 +651,12 @@ function mealCard(m, list) {
     ? `<small class="mmac num"><i class="c-glu">G ${fmt(tot.glu)} g</i><i class="c-lip">L ${fmt(tot.lip)} g</i><i class="c-prot">P ${fmt(tot.prot)} g</i></small>`
     : `<small>${esc(mealSummary(list))}</small>`;
   return `<section class="mcard2 ${open ? "open" : ""}">
-    <button class="mhd" ${MEAL_STYLE === "A" ? `data-toggle="${m.k}" aria-expanded="${open}"` : `tabindex="-1"`}><span class="micon">${MEAL_ICON[m.k]}</span>
+    <div class="mhd-wrap"><button class="mhd" ${MEAL_STYLE === "A" ? `data-toggle="${m.k}" aria-expanded="${open}"` : `tabindex="-1"`}><span class="micon">${MEAL_ICON[m.k]}</span>
       <span class="mtt"><b>${m.l}</b>${sub}</span>
       <span class="mkc num"><b>${fmt(tot.kcal)}</b> kcal</span>${MEAL_STYLE === "A" ? `<span class="mchev">${ic("right")}</span>` : ""}</button>
+      <button class="madd hd" data-add="${m.k}" aria-label="Ajouter au ${m.l}">${ic("plus")}</button></div>
     ${open ? `<div class="mrows">${list.map((e) => { const it = item(e.ref), n = entryNut(e); return `<button class="mrow" data-entry="${e.id}">${thumb(it)}<span class="mrn"><span class="nm">${esc(it ? it.name : e.name || "Élément supprimé")}</span><small>${esc(qtyLabel(e))}</small></span><span class="mrk num">${fmt(n.kcal)}</span></button>`; }).join("")}
-      <button class="mrow madd-row" data-add="${m.k}">${ic("plus")} Ajouter</button></div>` : ""}
+</div>` : ""}
   </section>`;
 }
 function viewDay() {
