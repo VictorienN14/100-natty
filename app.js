@@ -210,7 +210,7 @@ function merge(a, b) {
 }
 
 let data = null;
-const ui = { tab: "day", day: today(), showMicros: false, bilan: 7, foodQ: "", lib: "plats", wper: 90 };
+const ui = { openMeals: new Set(), tab: "day", day: today(), showMicros: false, bilan: 7, foodQ: "", lib: "plats", wper: 90 };
 
 /* ------------------------------------------------------------------ éléments : aliments Ciqual, fiches perso, plats */
 // ref : "c:<code Ciqual>", "f:<id fiche>", "r:<id plat>"
@@ -636,6 +636,28 @@ function entryCard(e) {
       <span class="ecard-m num"><i class="c-prot">${ic("prot")}${fmt(n.prot)} g</i><i class="c-glu">${ic("glu")}${fmt(n.glu)} g</i><i class="c-lip">${ic("lip")}${fmt(n.lip)} g</i></span>
     </span></button>`;
 }
+const MEAL_ICON = { matin: "☕", midi: "🥗", soir: "🍲", snack: "🍎" };
+const MEAL_STYLE = "A"; // A : repas repliés, on touche pour ouvrir · B : toujours ouverts
+function mealSummary(list) {
+  const names = list.map((e) => { const it = item(e.ref); return it ? it.name.split(",")[0] : e.name || "?"; });
+  if (names.length <= 2) return names.join(", ");
+  return names.slice(0, 2).join(", ") + " et " + (names.length - 2) + " autre" + (names.length > 3 ? "s" : "");
+}
+function mealCard(m, list) {
+  const tot = {}; for (const e of list) add(tot, entryNut(e));
+  const open = MEAL_STYLE === "B" || ui.openMeals.has(m.k);
+  if (!list.length) return `<section class="mcard2 empty"><button class="mhd" data-add="${m.k}"><span class="micon">${MEAL_ICON[m.k]}</span><span class="mtt"><b>${m.l}</b><small>Rien de noté</small></span><span class="madd">${ic("plus")}</span></button></section>`;
+  const sub = MEAL_STYLE === "B"
+    ? `<small class="mmac num"><i class="c-glu">G ${fmt(tot.glu)} g</i><i class="c-lip">L ${fmt(tot.lip)} g</i><i class="c-prot">P ${fmt(tot.prot)} g</i></small>`
+    : `<small>${esc(mealSummary(list))}</small>`;
+  return `<section class="mcard2 ${open ? "open" : ""}">
+    <button class="mhd" ${MEAL_STYLE === "A" ? `data-toggle="${m.k}" aria-expanded="${open}"` : `tabindex="-1"`}><span class="micon">${MEAL_ICON[m.k]}</span>
+      <span class="mtt"><b>${m.l}</b>${sub}</span>
+      <span class="mkc num"><b>${fmt(tot.kcal)}</b> kcal</span>${MEAL_STYLE === "A" ? `<span class="mchev">${ic("right")}</span>` : ""}</button>
+    ${open ? `<div class="mrows">${list.map((e) => { const it = item(e.ref), n = entryNut(e); return `<button class="mrow" data-entry="${e.id}">${thumb(it)}<span class="mrn"><span class="nm">${esc(it ? it.name : e.name || "Élément supprimé")}</span><small>${esc(qtyLabel(e))}</small></span><span class="mrk num">${fmt(n.kcal)}</span></button>`; }).join("")}
+      <button class="mrow madd-row" data-add="${m.k}">${ic("plus")} Ajouter</button></div>` : ""}
+  </section>`;
+}
 function viewDay() {
   const t = data.prefs.targets, tot = dayTotals(ui.day), es = entriesOf(ui.day);
   ui.wasToday = ui.day === today();
@@ -644,14 +666,7 @@ function viewDay() {
     const v = tot[m.k] || 0, p = Math.min(v / m.ajr, 1) * 100;
     return `<div class="micro"><div class="macro-top"><span>${m.l}</span><span class="num">${fmt(v, m.d)} ${m.u} · ${fmt(v / m.ajr * 100)} %</span></div><div class="track thin"><i style="width:${p}%"></i></div></div>`;
   }).join("");
-  const meals = MEALS.map((m) => {
-    const list = es.filter((e) => e.meal === m.k);
-    const kc = list.reduce((s, e) => s + (entryNut(e).kcal || 0), 0);
-    return `<section class="meal">
-      <header class="meal-hd"><h3>${m.l}</h3>${list.length ? `<span class="num soft">${fmt(kc)} kcal</span>` : ""}<button class="meal-add" data-add="${m.k}" aria-label="Ajouter au ${m.l}">${ic("plus")}</button></header>
-      ${list.length ? list.map(entryCard).join("") : `<button class="meal-empty" data-add="${m.k}">Rien de noté · Ajouter</button>`}
-    </section>`;
-  }).join("");
+  const meals = MEALS.map((m) => mealCard(m, es.filter((e) => e.meal === m.k))).join("");
   return `
   ${header(brandTitle(), streakPill())}
   ${weekStrip()}
@@ -672,7 +687,7 @@ function viewDay() {
     ${ui.showMicros ? `<div class="micros">${micros}</div><p class="note">En % des apports de référence de l'étiquetage européen. Une valeur absente d'une fiche compte pour zéro.</p>` : ""}
   </section>
   <h2 class="sec-title">Repas du jour</h2>
-  ${meals}`;
+  <div class="meals">${meals}</div>`;
 }
 const bind = {};
 bind.day = () => {
@@ -683,6 +698,7 @@ bind.day = () => {
   $("#toggleMicros").onclick = () => { ui.showMicros = !ui.showMicros; render(); };
   $$("[data-add]").forEach((b) => (b.onclick = () => addSheet(b.dataset.add)));
   $$("[data-entry]").forEach((b) => (b.onclick = () => entrySheet(data.entries[b.dataset.entry])));
+  $$("[data-toggle]").forEach((b) => (b.onclick = () => { const k = b.dataset.toggle; ui.openMeals.has(k) ? ui.openMeals.delete(k) : ui.openMeals.add(k); render(); }));
   const pg = $("#pager");
   pg.onscroll = () => { const i = Math.round(pg.scrollLeft / pg.clientWidth); $$("#dots i").forEach((d, j) => d.classList.toggle("on", i === j)); };
 };
@@ -1039,7 +1055,7 @@ function viewProgress() {
   const t = data.prefs.targets;
   const st = streak();
   const ws = weekStart(today());
-  const wdots = ["L", "M", "M", "J", "V", "S", "D"].map((l, i) => { const k = addDays(ws, i); const on = entriesOf(k).length > 0; return `<span class="sd ${on ? "on" : ""} ${k > today() ? "fut" : ""}"><small>${l}</small><i>${on ? ic("check") : ""}</i></span>`; }).join("");
+  const wdots = [6, 5, 4, 3, 2, 1, 0].map((o) => { const k = addDays(today(), -o); const on = entriesOf(k).length > 0; const l = parseDay(k).toLocaleDateString("fr-FR", { weekday: "narrow" }); return `<span class="sd ${on ? "on" : ""}"><i></i><small>${l}</small></span>`; }).join("");
   // calories : période choisie et période précédente
   const n = ui.bilan;
   const days = []; for (let i = n - 1; i >= 0; i--) days.push(addDays(today(), -i));
@@ -1049,40 +1065,57 @@ function viewProgress() {
   const prev = []; for (let i = 2 * n - 1; i >= n; i--) { const d = addDays(today(), -i); if (entriesOf(d).length) prev.push(dayTotals(d).kcal || 0); }
   const prevAvg = prev.length ? prev.reduce((a, b) => a + b, 0) / prev.length : null;
   const delta = prevAvg && filled.length ? ((avg.kcal || 0) - prevAvg) / prevAvg * 100 : null;
-  const max = Math.max(t.kcal * 1.25, ...tots.map((x) => x.t.kcal || 0));
+  const M = ui.metric || "kcal", MT = { kcal: ["Calories", "kcal", "var(--green)"], prot: ["Protéines", "g", "var(--prot)"], glu: ["Glucides", "g", "var(--glu)"], lip: ["Lipides", "g", "var(--lip)"] };
+  const tg = t[M] || 1;
+  const max = Math.max(tg * 1.25, ...tots.map((x) => x.t[M] || 0));
   const W = 340, H = 150, pb = 20, bw = W / n;
-  const yT = H - pb - (t.kcal / max) * (H - pb - 8);
+  const yT = H - pb - (tg / max) * (H - pb - 8);
   const bars = tots.map((x, i) => {
-    const v = x.t.kcal || 0, h = (v / max) * (H - pb - 8), over = v > t.kcal * 1.1;
-    const lab = n <= 7 ? parseDay(x.d).toLocaleDateString("fr-FR", { weekday: "narrow" }) : (i % 5 === 0 ? parseDay(x.d).getDate() : "");
-    return `<rect x="${i * bw + bw * 0.2}" y="${H - pb - h}" width="${bw * 0.6}" height="${Math.max(h, x.has ? 2 : 0)}" rx="${Math.min(5, bw * 0.25)}" class="${over ? "b-over" : "b-ok"}"><title>${dayLabel(x.d)} : ${fmt(v)} kcal</title></rect><text x="${i * bw + bw / 2}" y="${H - 5}" text-anchor="middle">${lab}</text>`;
+    const v = x.t[M] || 0, h = (v / max) * (H - pb - 8), over = v > tg * 1.1, isT = x.d === today();
+    const lab = n <= 7 ? parseDay(x.d).toLocaleDateString("fr-FR", { weekday: "short" }).replace(".", "") : (i % 5 === 0 ? parseDay(x.d).getDate() : "");
+    const w = Math.min(bw * 0.42, 18), cx = i * bw + bw / 2;
+    return `<rect x="${cx - w / 2}" y="${H - pb - h}" width="${w}" height="${Math.max(h, x.has ? 2 : 0)}" rx="${Math.min(4, w / 2)}" style="fill:${MT[M][2]};opacity:${isT ? 1 : 0.38}"><title>${dayLabel(x.d)} : ${fmt(v)} ${MT[M][1]}</title></rect>${over ? `<circle cx="${cx}" cy="${H - pb - h - 6}" r="2.6" style="fill:var(--bad)"/>` : ""}<text x="${cx}" y="${H - 5}" text-anchor="middle" class="${isT ? "today" : ""}">${lab}</text>`;
   }).join("");
-  const onT = filled.filter((x) => Math.abs((x.t.kcal || 0) - t.kcal) <= t.kcal * 0.1).length;
-  const msg = filled.length ? `${onT} jour${onT > 1 ? "s" : ""} sur ${filled.length} dans l'objectif de calories (à 10 % près).` : "";
+  // macros sur les 7 derniers jours : une pilule par jour, remplie jusqu'à l'objectif
+  const d7 = []; for (let i = 6; i >= 0; i--) d7.push(addDays(today(), -i));
+  const t7 = d7.map((d) => ({ d, t: dayTotals(d), has: entriesOf(d).length > 0 }));
+  const f7 = t7.filter((x) => x.has);
+  const pills = [["prot", "Protéines"], ["glu", "Glucides"], ["lip", "Lipides"]].map(([k, l]) => {
+    const avgk = f7.length ? f7.reduce((a, x) => a + (x.t[k] || 0), 0) / f7.length : 0;
+    return `<div class="prow m-${k}"><div class="prl"><span class="pdot"></span><span><b>${l}</b><small class="num"><em>${fmt(avgk)} g</em> / ${fmt(t[k])} g en moyenne</small></span></div>
+      <div class="pills">${t7.map((x) => { const v = x.t[k] || 0, p = Math.min(v / (t[k] || 1), 1.15), isT = x.d === today(); return `<span class="pill ${v > (t[k] || 1) * 1.1 ? "over" : ""} ${isT ? "today" : ""}" title="${esc(dayLabel(x.d))} : ${fmt(v)} g"><i style="height:${x.has ? Math.max(p / 1.15 * 100, 4) : 0}%"></i></span>`; }).join("")}<span class="pgoal"></span></div></div>`;
+  }).join("");
+  const pdays = t7.map((x) => `<span>${parseDay(x.d).toLocaleDateString("fr-FR", { weekday: "narrow" })}</span>`).join("");
+  const MM = ui.metric || "kcal", tgm = t[MM] || 1;
+  const onT = filled.filter((x) => Math.abs((x.t[MM] || 0) - tgm) <= tgm * 0.1).length;
+  const msg = filled.length ? `${onT} jour${onT > 1 ? "s" : ""} sur ${filled.length} dans l'objectif ${{ kcal: "de calories", prot: "de protéines", glu: "de glucides", lip: "de lipides" }[MM]} (à 10 % près).` : "";
   return `${header("Progrès")}
-  <section class="card scard wide">
-    <span class="sflame">${ic("flame")}<b class="num">${st}</b></span>
-    <div><p class="stitle">Jour${st > 1 ? "s" : ""} d'affilée</p>
-    <p class="soft small">Jours de suite avec au moins un repas noté.</p>
-    <div class="sdots">${wdots}</div></div>
+  <section class="card streak-row">
+    <span class="st-ic">${ic("flame")}</span>
+    <div class="st-t"><b class="num">${st} jour${st > 1 ? "s" : ""} d'affilée</b><small>avec au moins un repas noté</small></div>
+    <div class="sdots">${wdots}</div>
   </section>
   <section class="card">
-    <h3>Calories moyennes par jour</h3>
-    <p class="avg-big"><b class="num">${filled.length ? fmt(avg.kcal) : "–"}</b> kcal ${delta != null ? `<span class="delta ${delta > 0 ? "up" : "down"}">${delta > 0 ? "↑" : "↓"} ${fmt(Math.abs(delta))} %</span>` : ""}</p>
-    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Calories par jour">${bars}
-      <line x1="0" x2="${W}" y1="${yT}" y2="${yT}" class="target-line"/><text x="${W - 2}" y="${yT - 4}" text-anchor="end" class="target-txt">objectif ${fmt(t.kcal)}</text></svg>
+    <div class="seg metric">${Object.entries(MT).map(([k, v]) => `<button class="${k === M ? "on" : ""}" data-metric="${k}">${v[0]}</button>`).join("")}</div>
+    <p class="avg-big"><b class="num">${filled.length ? fmt(avg[M]) : "–"}</b> ${MT[M][1]} en moyenne ${M === "kcal" && delta != null ? `<span class="delta ${delta > 0 ? "up" : "down"}">${delta > 0 ? "↑" : "↓"} ${fmt(Math.abs(delta))} %</span>` : ""}</p>
+    <svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${MT[M][0]} par jour">${bars}
+      <line x1="0" x2="${W}" y1="${yT}" y2="${yT}" class="target-line"/><text x="${W - 2}" y="${yT - 4}" text-anchor="end" class="target-txt">objectif ${fmt(tg)}</text></svg>
     <div class="seg">${[7, 14, 30].map((k) => `<button data-b="${k}" class="${k === n ? "on" : ""}">${k} jours</button>`).join("")}</div>
-    <p class="soft small">${filled.length} jour${filled.length > 1 ? "s" : ""} renseigné${filled.length > 1 ? "s" : ""} sur ${n}${delta != null ? ", comparé aux " + n + " jours d'avant" : ""}.</p>
     ${msg ? `<p class="cheer">${msg}</p>` : ""}
   </section>
   <section class="card">
-    <h3>Macros en moyenne</h3>
-    ${filled.length ? `<div class="macros">${bar("prot", "Protéines", avg.prot || 0, t.prot, "g")}${bar("glu", "Glucides", avg.glu || 0, t.glu, "g")}${bar("lip", "Lipides", avg.lip || 0, t.lip, "g")}${bar("fib", "Fibres", avg.fib || 0, t.fib, "g")}</div>
-    <h4 class="list-hd">Vitamines et minéraux</h4>
-    <div class="micros">${MICROS.map((m) => { const v = avg[m.k] || 0; return `<div class="micro"><div class="macro-top"><span>${m.l}</span><span class="num">${fmt(v / m.ajr * 100)} %</span></div><div class="track thin"><i style="width:${Math.min(v / m.ajr, 1) * 100}%"></i></div></div>`; }).join("")}</div>` : `<p class="empty">Pas encore de repas notés sur cette période.</p>`}
+    <h3>Macros sur 7 jours</h3>
+    ${pills}
+    <div class="pdays">${pdays}</div>
+  </section>
+  <section class="card micro-card">
+    <button class="more" id="toggleMicros2" aria-expanded="${!!ui.showMicros2}"><span>Vitamines et minéraux (moyenne)</span>${ic(ui.showMicros2 ? "minus" : "plus")}</button>
+    ${ui.showMicros2 ? `<div class="micros">${MICROS.map((m) => { const v = avg[m.k] || 0; return `<div class="micro"><div class="macro-top"><span>${m.l}</span><span class="num">${fmt(v / m.ajr * 100)} %</span></div><div class="track thin"><i style="width:${Math.min(v / m.ajr, 1) * 100}%"></i></div></div>`; }).join("")}</div>` : ""}
   </section>`;
 }
 bind.progress = () => {
+  $$("[data-metric]").forEach((b) => (b.onclick = () => { ui.metric = b.dataset.metric; render(); }));
+  $("#toggleMicros2").onclick = () => { ui.showMicros2 = !ui.showMicros2; render(); };
   $$("[data-b]").forEach((b) => (b.onclick = () => { ui.bilan = +b.dataset.b; render(); }));
 };
 /* ------------------------------------------------------------------ bibliothèque (plats + aliments) */
