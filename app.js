@@ -963,35 +963,8 @@ bind.foods = () => {
 };
 
 /* ------------------------------------------------------------------ progrès */
-function weightList() { return Object.values(data.weights).filter((w) => !w.del && w.kg > 0).sort((a, b) => a.day.localeCompare(b.day)); }
-function weightChart(list, goal) {
-  const W = 340, H = 180, pl = 34, pr = 8, pt = 12, pb = 24;
-  if (list.length < 2) return `<p class="empty small">${list.length ? "Note ton poids encore une fois pour voir la courbe." : "Pas encore de poids noté."}</p>`;
-  const vals = list.map((w) => w.kg).concat(goal ? [goal] : []);
-  let lo = Math.floor(Math.min(...vals) - 1), hi = Math.ceil(Math.max(...vals) + 1);
-  const t0 = parseDay(list[0].day).getTime(), t1 = parseDay(list[list.length - 1].day).getTime() || t0 + 1;
-  const X = (d) => pl + ((parseDay(d).getTime() - t0) / Math.max(t1 - t0, 1)) * (W - pl - pr);
-  const Y = (v) => pt + (1 - (v - lo) / (hi - lo)) * (H - pt - pb);
-  const step = Math.max(1, Math.round((hi - lo) / 4));
-  let grid = "";
-  for (let v = lo; v <= hi; v += step) grid += `<line x1="${pl}" x2="${W - pr}" y1="${Y(v)}" y2="${Y(v)}" class="grid"/><text x="${pl - 6}" y="${Y(v) + 3}" text-anchor="end">${v}</text>`;
-  const pts = list.map((w) => `${X(w.day).toFixed(1)},${Y(w.kg).toFixed(1)}`);
-  const area = `M${pts[0]} L${pts.join(" L")} L${X(list[list.length - 1].day)},${H - pb} L${X(list[0].day)},${H - pb} Z`;
-  const months = []; let lastM = "";
-  for (const w of list) { const m = parseDay(w.day).toLocaleDateString("fr-FR", { month: "short" }).replace(".", ""); if (m !== lastM) { months.push(`<text x="${X(w.day)}" y="${H - 6}" text-anchor="middle">${m}</text>`); lastM = m; } }
-  const last = list[list.length - 1];
-  return `<svg class="wchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de poids">${grid}
-    ${goal ? `<line x1="${pl}" x2="${W - pr}" y1="${Y(goal)}" y2="${Y(goal)}" class="goal"/>` : ""}
-    <path d="${area}" class="area"/><polyline points="${pts.join(" ")}" class="line"/>
-    <circle cx="${X(last.day)}" cy="${Y(last.kg)}" r="4.5" class="dot"/>${months.join("")}</svg>`;
-}
 function viewProgress() {
-  const t = data.prefs.targets, goal = data.prefs.weightGoal;
-  const all = weightList(), cur = all[all.length - 1], first = all[0];
-  let pct = null;
-  if (goal && cur && first && first.kg !== goal) pct = Math.max(0, Math.min(1, (first.kg - cur.kg) / (first.kg - goal)));
-  const from = ui.wper === 0 ? "0000" : addDays(today(), -ui.wper);
-  const wl = all.filter((w) => w.day >= from);
+  const t = data.prefs.targets;
   const st = streak();
   const ws = weekStart(today());
   const wdots = ["L", "M", "M", "J", "V", "S", "D"].map((l, i) => { const k = addDays(ws, i); const on = entriesOf(k).length > 0; return `<span class="sd ${on ? "on" : ""} ${k > today() ? "fut" : ""}"><small>${l}</small><i>${on ? ic("check") : ""}</i></span>`; }).join("");
@@ -1012,29 +985,14 @@ function viewProgress() {
     const lab = n <= 7 ? parseDay(x.d).toLocaleDateString("fr-FR", { weekday: "narrow" }) : (i % 5 === 0 ? parseDay(x.d).getDate() : "");
     return `<rect x="${i * bw + bw * 0.2}" y="${H - pb - h}" width="${bw * 0.6}" height="${Math.max(h, x.has ? 2 : 0)}" rx="${Math.min(5, bw * 0.25)}" class="${over ? "b-over" : "b-ok"}"><title>${dayLabel(x.d)} : ${fmt(v)} kcal</title></rect><text x="${i * bw + bw / 2}" y="${H - 5}" text-anchor="middle">${lab}</text>`;
   }).join("");
-  let msg = "";
-  if (all.length >= 2 && goal) msg = (Math.abs(cur.kg - goal) < Math.abs(first.kg - goal)) ? "Bravo ! La régularité paie, tu te rapproches de ton objectif." : "Pas de panique : le poids varie d'un jour à l'autre, c'est la tendance qui compte.";
-  else if (st >= 3) msg = `${st} jours d'affilée : la régularité, c'est la clé !`;
+  const onT = filled.filter((x) => Math.abs((x.t.kcal || 0) - t.kcal) <= t.kcal * 0.1).length;
+  const msg = filled.length ? `${onT} jour${onT > 1 ? "s" : ""} sur ${filled.length} dans l'objectif de calories (à 10 % près).` : "";
   return `${header("Progrès")}
-  <div class="two-cards">
-    <section class="card wcard">
-      <p class="soft center small">Ton poids</p>
-      <p class="wbig num">${cur ? fmt(cur.kg, 1) + " kg" : "–"}</p>
-      <div class="track thin dark"><i style="width:${pct != null ? pct * 100 : 0}%"></i></div>
-      <p class="soft center small">${goal ? "Objectif " + fmt(goal, 1) + " kg" : "Pas d'objectif"}</p>
-      <button class="wbtn" id="logW">Noter mon poids ${ic("arrow")}</button>
-    </section>
-    <section class="card scard">
-      <span class="sflame">${ic("flame")}<b class="num">${st}</b></span>
-      <p class="stitle">Jour${st > 1 ? "s" : ""} d'affilée</p>
-      <div class="sdots">${wdots}</div>
-    </section>
-  </div>
-  <section class="card">
-    <div class="card-hd"><h3>Évolution du poids</h3>${pct != null ? `<span class="badge-goal">${ic("flag")}<b>${fmt(pct * 100)} %</b> de l'objectif</span>` : ""}</div>
-    ${weightChart(wl, goal)}
-    <div class="seg">${[[90, "90 j"], [182, "6 mois"], [365, "1 an"], [0, "Tout"]].map(([k, l]) => `<button data-w="${k}" class="${k === ui.wper ? "on" : ""}">${l}</button>`).join("")}</div>
-    ${msg ? `<p class="cheer">${msg}</p>` : ""}
+  <section class="card scard wide">
+    <span class="sflame">${ic("flame")}<b class="num">${st}</b></span>
+    <div><p class="stitle">Jour${st > 1 ? "s" : ""} d'affilée</p>
+    <p class="soft small">Jours de suite avec au moins un repas noté.</p>
+    <div class="sdots">${wdots}</div></div>
   </section>
   <section class="card">
     <h3>Calories moyennes par jour</h3>
@@ -1043,6 +1001,7 @@ function viewProgress() {
       <line x1="0" x2="${W}" y1="${yT}" y2="${yT}" class="target-line"/><text x="${W - 2}" y="${yT - 4}" text-anchor="end" class="target-txt">objectif ${fmt(t.kcal)}</text></svg>
     <div class="seg">${[7, 14, 30].map((k) => `<button data-b="${k}" class="${k === n ? "on" : ""}">${k} jours</button>`).join("")}</div>
     <p class="soft small">${filled.length} jour${filled.length > 1 ? "s" : ""} renseigné${filled.length > 1 ? "s" : ""} sur ${n}${delta != null ? ", comparé aux " + n + " jours d'avant" : ""}.</p>
+    ${msg ? `<p class="cheer">${msg}</p>` : ""}
   </section>
   <section class="card">
     <h3>Macros en moyenne</h3>
@@ -1053,31 +1012,7 @@ function viewProgress() {
 }
 bind.progress = () => {
   $$("[data-b]").forEach((b) => (b.onclick = () => { ui.bilan = +b.dataset.b; render(); }));
-  $$("[data-w]").forEach((b) => (b.onclick = () => { ui.wper = +b.dataset.w; render(); }));
-  $("#logW").onclick = weightSheet;
 };
-function weightSheet() {
-  const list = weightList(), last = list[list.length - 1];
-  const s = sheet("Noter mon poids", `
-    <div class="qty-box"><div class="stepper"><button id="minus" aria-label="Moins">${ic("minus")}</button>
-      <input id="kg" class="num" type="text" inputmode="decimal" value="${last ? String(last.kg).replace(".", ",") : ""}" placeholder="kg" aria-label="Poids en kg">
-      <button id="plus" aria-label="Plus">${ic("plus")}</button></div><span class="unit-txt">kg</span></div>
-    <label class="field"><span>Date</span><input id="wd" type="date" value="${today()}"></label>
-    <label class="field"><span>Objectif de poids (kg, facultatif)</span><input id="wg" type="text" inputmode="decimal" value="${data.prefs.weightGoal ? String(data.prefs.weightGoal).replace(".", ",") : ""}"></label>
-    ${list.length ? `<h4 class="list-hd">Dernières pesées</h4><div class="card list">${list.slice(-6).reverse().map((w) => `<div class="wrow"><span>${esc(dayLabel(w.day))}</span><b class="num">${fmt(w.kg, 1)} kg</b><button class="icon-btn" data-wdel="${w.id}" aria-label="Supprimer">${ic("x")}</button></div>`).join("")}</div>` : ""}
-    <div class="sheet-actions"><button class="btn pri grow" id="ok">Enregistrer</button></div>`);
-  const st = (d) => { const v = num(s.$("#kg").value) || (last ? last.kg : 60); s.$("#kg").value = String(Math.round((v + d) * 10) / 10).replace(".", ","); };
-  s.$("#minus").onclick = () => st(-0.1); s.$("#plus").onclick = () => st(0.1);
-  s.$$("[data-wdel]").forEach((b) => (b.onclick = () => { const w = data.weights[b.dataset.wdel]; w.del = true; touch(w); s.close(); changed(); weightSheet(); }));
-  s.$("#ok").onclick = () => {
-    const kg = num(s.$("#kg").value), d = s.$("#wd").value || today(), g = num(s.$("#wg").value);
-    if (g !== (data.prefs.weightGoal || null)) { data.prefs.weightGoal = g; touch(data.prefs); }
-    if (kg > 0) { const w = { id: d, day: d, kg }; touch(w); data.weights[d] = w; }
-    else if (g === data.prefs.weightGoal && !(kg > 0)) { s.$("#kg").focus(); return toast("Indique ton poids."); }
-    s.close(); changed(); toast("Poids enregistré.");
-  };
-}
-
 /* ------------------------------------------------------------------ bibliothèque (plats + aliments) */
 function viewLib() {
   return `${header("Bibliothèque")}
@@ -1097,7 +1032,6 @@ function viewPrefs() {
   <section class="card">
     <h3>Objectifs par jour</h3>
     <div class="nfs">${TARGETS.map((x) => `<label class="nf"><span>${x.l}</span><input data-t="${x.k}" type="text" inputmode="decimal" value="${t[x.k] ?? ""}"><em>${x.u}</em></label>`).join("")}</div>
-    <label class="nf"><span>Objectif de poids</span><input id="wGoal" type="text" inputmode="decimal" value="${data.prefs.weightGoal ? String(data.prefs.weightGoal).replace(".", ",") : ""}" placeholder="–"><em>kg</em></label>
     <p class="soft small" id="implied">Tes macros donnent ${fmt(implied)} kcal (4 kcal/g de protéines et de glucides, 9 kcal/g de lipides).</p>
     <button class="btn pri" id="saveT">Enregistrer les objectifs</button>
   </section>
@@ -1130,7 +1064,7 @@ function viewPrefs() {
 bind.prefs = () => {
   const imp = () => { const t = {}; $$("[data-t]").forEach((i) => (t[i.dataset.t] = num(i.value) || 0)); return t; };
   $$("[data-t]").forEach((i) => (i.oninput = () => { const t = imp(); $("#implied").textContent = `Tes macros donnent ${fmt(t.prot * 4 + t.glu * 4 + t.lip * 9)} kcal (4 kcal/g de protéines et de glucides, 9 kcal/g de lipides).`; }));
-  $("#saveT").onclick = () => { data.prefs.targets = imp(); data.prefs.weightGoal = num($("#wGoal").value); touch(data.prefs); changed(); toast("Objectifs enregistrés."); };
+  $("#saveT").onclick = () => { data.prefs.targets = imp(); touch(data.prefs); changed(); toast("Objectifs enregistrés."); };
   if ($("#ghIn")) $("#ghIn").onclick = () => ghDialog();
   if ($("#syncNow")) $("#syncNow").onclick = () => sync({ quiet: false });
   if ($("#ghOut")) $("#ghOut").onclick = () => confirmBox("Se déconnecter de GitHub sur cet appareil ? Les données restent dans le dépôt.", "Se déconnecter", () => {
