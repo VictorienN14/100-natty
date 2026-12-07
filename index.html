@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://images.openfoodfacts.org https://static.openfoodfacts.org; media-src 'self' blob: mediastream:; connect-src 'self' https://api.github.com https://world.openfoodfacts.org https://api.anthropic.com; object-src 'none'; base-uri 'none'; form-action 'none'">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, viewport-fit=cover">
 <title>100 % Natty</title>
 <meta name="theme-color" content="#FFFFFF">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -16,8 +16,8 @@
 <style>
 :root{
   --bg:#F6F6F8; --bg2:#FFFFFF; --panel:#FFFFFF; --panel2:#F4F4F6; --ink:#121214; --ink2:#5B5B63; --ink3:#9A9AA3;
-  --line:#ECECF0; --line2:#F0F0F3; --accent:#121214; --accent-ink:#FFFFFF; --accent-soft:#EEEEF1;
-  --kcal:#121214; --prot:#E06A6A; --glu:#E0A060; --lip:#6E98E0; --fib:#8E7BD6; --suc:#E07FB0; --sel:#7A8796; --micro:#3BAA8F;
+  --line:#ECECF0; --line2:#F0F0F3; --accent:#1F6B4A; --accent-ink:#FFFFFF; --accent-soft:#E3F1E8; --green:#1F6B4A; --green-2:#2E8A5E;
+  --kcal:#1F6B4A; --prot:#E06A6A; --glu:#E0A060; --lip:#6E98E0; --fib:#8E7BD6; --suc:#E07FB0; --sel:#7A8796; --micro:#3BAA8F;
   --ok:#4CB572; --bad:#E0574A; --bad-soft:#FCE9E6; --warn-soft:#FDF3E3; --flame:#F0A040;
   --shadow:0 1px 2px rgba(18,18,20,.04),0 6px 20px rgba(18,18,20,.06);
   --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -26,21 +26,23 @@
 }
 html[data-theme="dark"]{
   --bg:#0C0C0E; --bg2:#141417; --panel:#1A1A1E; --panel2:#232328; --ink:#F2F2F4; --ink2:#B4B4BC; --ink3:#7C7C86;
-  --line:#2A2A30; --line2:#26262B; --accent:#F2F2F4; --accent-ink:#121214; --accent-soft:#2A2A30;
-  --kcal:#F2F2F4; --bad-soft:#3A2220; --warn-soft:#3A3020;
+  --line:#2A2A30; --line2:#26262B; --accent:#5CC690; --accent-ink:#0B1A12; --accent-soft:#1C3224; --green:#5CC690; --green-2:#5CC690;
+  --kcal:#5CC690; --bad-soft:#3A2220; --warn-soft:#3A3020;
   --shadow:0 1px 2px rgba(0,0,0,.4);
   color-scheme:dark;
 }
 @media (prefers-color-scheme:dark){html:not([data-theme="light"]){
   --bg:#0C0C0E; --bg2:#141417; --panel:#1A1A1E; --panel2:#232328; --ink:#F2F2F4; --ink2:#B4B4BC; --ink3:#7C7C86;
-  --line:#2A2A30; --line2:#26262B; --accent:#F2F2F4; --accent-ink:#121214; --accent-soft:#2A2A30;
-  --kcal:#F2F2F4; --bad-soft:#3A2220; --warn-soft:#3A3020;
+  --line:#2A2A30; --line2:#26262B; --accent:#5CC690; --accent-ink:#0B1A12; --accent-soft:#1C3224; --green:#5CC690; --green-2:#5CC690;
+  --kcal:#5CC690; --bad-soft:#3A2220; --warn-soft:#3A3020;
   --shadow:0 1px 2px rgba(0,0,0,.4);
   color-scheme:dark;
 }}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0}
-body{background:linear-gradient(180deg,var(--bg2) 0,var(--bg) 340px) no-repeat,var(--bg);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
+html,body{margin:0;max-width:100%;overflow-x:hidden}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overscroll-behavior-x:none;position:relative}
+body{background:linear-gradient(180deg,var(--accent-soft) 0,var(--bg) 300px) no-repeat,var(--bg);color:var(--ink);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased}
 body.noscroll{overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px}
@@ -281,7 +283,7 @@ html[data-theme="dark"] .nf input.filled{background:#1C3224}
 .ing-name{display:flex;flex-direction:column;font-weight:550;font-size:14px;min-width:0}
 .ing-name small{font-weight:400;color:var(--ink3)}
 .ing input{border:1.5px solid var(--line);background:var(--panel2);border-radius:10px;padding:8px;text-align:right;min-width:0}
-.code{width:100%;font:13px/1.4 ui-monospace,Menlo,monospace!important;word-break:break-all}
+.code{width:100%;font:16px/1.4 ui-monospace,Menlo,monospace!important;word-break:break-all}
 .scanbox{position:relative;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:4/3;margin:6px 0 10px}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
 .scanline{position:absolute;left:12%;right:12%;top:50%;height:2px;background:#ff5a4a;box-shadow:0 0 10px #ff5a4a;animation:scan 1.6s ease-in-out infinite alternate}
@@ -343,6 +345,28 @@ html[data-theme="dark"] .cheer{background:#1C3224;color:#7FD6A0}
 .welcome .linkbtn{margin-top:6px}
 .about p{margin:6px 0}
 
+
+/* touches de vert */
+.kcal-card{background:linear-gradient(135deg,var(--panel) 55%,var(--accent-soft))}
+.kic .ic{fill:var(--green);stroke:var(--green)}
+.kcal-l{color:var(--ink2)}
+.ecard-k .ic{fill:var(--green);stroke:var(--green)}
+.kline .kt{background:var(--accent-soft)} .kline .kt .ic{fill:var(--green);stroke:var(--green)}
+.wd.sel{box-shadow:0 0 0 1.5px var(--green),var(--shadow)}
+.wd.sel .wd-l,.wd.today .wd-l{color:var(--green)}
+.wd-c.st-part .ring-fg{stroke:var(--green)}
+.tabs button.on{color:var(--green);background:var(--accent-soft)}
+.fab{box-shadow:0 8px 22px rgba(31,107,74,.35)}
+.meal-add{color:var(--green)}
+.meal-empty{color:var(--green);border-color:color-mix(in srgb,var(--green) 30%,transparent)}
+.seg button.on{color:var(--green)}
+.dots i.on{background:var(--green);border-color:var(--green)}
+.chart .b-ok{fill:var(--green)}
+.wbtn{background:var(--green)}
+.linkbtn{text-decoration-color:color-mix(in srgb,var(--green) 40%,transparent)}
+.day-pick{color:var(--green)}
+.page-hd h1{color:var(--ink)}
+.track.dark i{background:var(--green)}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + env(safe-area-inset-bottom));background:var(--ink);color:var(--bg2);padding:12px 18px;border-radius:999px;font-size:14px;font-weight:500;max-width:min(92vw,520px);z-index:50;box-shadow:0 6px 20px rgba(0,0,0,.25);text-align:center}
 </style>
 </head>
