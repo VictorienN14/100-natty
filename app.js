@@ -6,6 +6,17 @@ const DATA_FILE = "natty-donnees.json";
 const LS = { data: "natty-data", cfg: "natty-gh", ai: "natty-ai", dirty: "natty-dirty", sha: "natty-sha", mode: "natty-mode" };
 const DEFAULT_MODEL = "claude-haiku-5-5";
 
+/* ------------------------------------------------------------------ apparence : auto (réglage du téléphone), jour ou nuit */
+function getTheme() { try { return localStorage.getItem("natty-theme") || "auto"; } catch { return "auto"; } }
+function applyTheme(t = getTheme()) {
+  const root = document.documentElement;
+  if (t === "light" || t === "dark") root.setAttribute("data-theme", t); else root.removeAttribute("data-theme");
+  const dark = t === "dark" || (t === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = dark ? "#141417" : "#FFFFFF";
+}
+applyTheme();
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => applyTheme());
+
 /* ------------------------------------------------------------------ nutriments */
 // ajr : apports de référence de l'étiquetage européen (règlement UE 1169/2011, annexe XIII), modifiables nulle part : simple repère
 const NUTS = [
@@ -1097,6 +1108,11 @@ function viewPrefs() {
     <button class="btn pri" id="saveT">Enregistrer les objectifs</button>
   </section>
   <section class="card">
+    <h3>Apparence</h3>
+    <div class="seg">${[["auto", "Auto"], ["light", "Jour"], ["dark", "Nuit"]].map(([k, l]) => `<button data-theme-pick="${k}" class="${getTheme() === k ? "on" : ""}">${l}</button>`).join("")}</div>
+    <p class="soft small">Auto suit le mode jour/nuit du téléphone. Ce choix ne concerne que cet appareil.</p>
+  </section>
+  <section class="card">
     <h3>Synchronisation</h3>
     ${store.mode === "gh" ? `<p>Données dans le dépôt privé <b>${esc(c.owner)}/${esc(c.repo)}</b>. <span class="soft">${store.dirty ? "Modifications en attente d'envoi." : "À jour."}</span></p>
       <div class="row"><button class="btn" id="syncNow">${ic("cloud")} Synchroniser</button><button class="btn" id="cfgCode">Code pour un autre appareil</button></div>
@@ -1123,6 +1139,7 @@ function viewPrefs() {
   </section>`;
 }
 bind.prefs = () => {
+  $$("[data-theme-pick]").forEach((b) => (b.onclick = () => { try { localStorage.setItem("natty-theme", b.dataset.themePick); } catch {} applyTheme(); render(); }));
   const imp = () => { const t = {}; $$("[data-t]").forEach((i) => (t[i.dataset.t] = num(i.value) || 0)); return t; };
   $$("[data-t]").forEach((i) => (i.oninput = () => { const t = imp(); $("#implied").textContent = `Tes macros donnent ${fmt(t.prot * 4 + t.glu * 4 + t.lip * 9)} kcal (4 kcal/g de protéines et de glucides, 9 kcal/g de lipides).`; }));
   $("#saveT").onclick = () => { data.prefs.targets = imp(); touch(data.prefs); changed(); toast("Objectifs enregistrés."); };
