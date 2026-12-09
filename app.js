@@ -120,6 +120,7 @@ const ICONS = {
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   flag: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
   star: '<path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.9z"/>',
   barcode: '<path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12"/>',
 };
@@ -159,7 +160,7 @@ const EMOJI_WORDS = [
   ["saumon", "🐟"], ["thon", "🐟"], ["cabillaud", "🐟"], ["sardine", "🐟"], ["maquereau", "🐟"], ["truite", "🐟"], ["poisson", "🐟"], ["crevette", "🦐"], ["crabe", "🦀"], ["homard", "🦞"], ["moule", "🦪"], ["huitre", "🦪"], ["calamar", "🦑"], ["poulpe", "🐙"], ["sushi", "🍣"],
   ["chocolat", "🍫"], ["bonbon", "🍬"], ["miel", "🍯"], ["sucre", "🍬"], ["confiture", "🍓"], ["glace", "🍨"], ["sorbet", "🍧"], ["gateau", "🍰"], ["cake", "🍰"], ["cookie", "🍪"], ["biscuit", "🍪"], ["donut", "🍩"], ["beignet", "🍩"], ["compote", "🍎"],
   ["noix", "🥜"], ["cacahuete", "🥜"], ["amande", "🥜"], ["noisette", "🌰"], ["chataigne", "🌰"], ["pistache", "🥜"], ["graine", "🌻"], ["huile", "🫒"], ["sauce", "🥫"], ["ketchup", "🥫"], ["mayonnaise", "🥫"], ["moutarde", "🥫"], ["soupe", "🥣"], ["bouillon", "🥣"], ["veloute", "🥣"],
-  ["eau", "💧"], ["cafe", "☕"], ["the", "🍵"], ["jus", "🧃"], ["nectar", "🧃"], ["soda", "🥤"], ["cola", "🥤"], ["sirop", "🥤"], ["boisson", "🥤"], ["biere", "🍺"], ["vin", "🍷"], ["cidre", "🍺"], ["champagne", "🥂"], ["sel", "🧂"],
+  ["whey", "🥤"], ["proteine en poudre", "🥤"], ["eau", "💧"], ["cafe", "☕"], ["the", "🍵"], ["jus", "🧃"], ["nectar", "🧃"], ["soda", "🥤"], ["cola", "🥤"], ["sirop", "🥤"], ["boisson", "🥤"], ["biere", "🍺"], ["vin", "🍷"], ["cidre", "🍺"], ["champagne", "🥂"], ["sel", "🧂"],
 ];
 const EMOJI_GROUPS = [
   ["salade", "🥗"], ["soupe", "🥣"], ["plats", "🍲"], ["pizza", "🍕"], ["sandwich", "🥪"], ["feuillete", "🥐"], ["legume", "🥦"], ["pommes de terre", "🥔"], ["legumineuse", "🫘"], ["fruits a coque", "🥜"], ["fruit", "🍎"],
@@ -274,7 +275,7 @@ function search(q, { recipes = true, limit = 60 } = {}) {
   if (!words.length) return [];
   const res = [];
   const score = (s, name) => {
-    if (!words.every((w) => s.includes(w))) return -1;
+    if (!words.every((w) => s.includes(w))) return null;
     let sc = 0;
     if (s.startsWith(words[0])) sc += 30;
     if (s.split(" ")[0] === words[0]) sc += 20;
@@ -294,17 +295,17 @@ function search(q, { recipes = true, limit = 60 } = {}) {
     if (f.base) hidden.add(f.base);
     const s = norm(f.name + " " + (f.brand || ""));
     const sc = score(s, f.name);
-    if (sc >= 0) res.push({ ref: "f:" + f.id, sc: sc + 100 });
+    if (sc !== null) res.push({ ref: "f:" + f.id, sc: sc + 100 });
   }
   if (recipes) for (const r of Object.values(data.recipes)) {
     if (r.del) continue;
     const sc = score(norm(r.name), r.name);
-    if (sc >= 0) res.push({ ref: "r:" + r.id, sc: sc + 120 });
+    if (sc !== null) res.push({ ref: "r:" + r.id, sc: sc + 120 });
   }
   for (const c of CQ.list) {
     if (hidden.has("c:" + c.code)) continue;
     const sc = score(c.s, c.name);
-    if (sc >= 0) res.push({ ref: "c:" + c.code, sc });
+    if (sc !== null) res.push({ ref: "c:" + c.code, sc });
   }
   for (const r of res) if (isFav(r.ref)) r.sc += 200;
   res.sort((a, b) => b.sc - a.sc);
@@ -653,10 +654,25 @@ function mealSummary(list) {
   if (names.length <= 2) return names.join(", ");
   return names.slice(0, 2).join(", ") + " et " + (names.length - 2) + " autre" + (names.length > 3 ? "s" : "");
 }
+function copyEntries(list, toDay) {
+  let n = 0;
+  for (const e of list) {
+    const c = { id: uid(), day: toDay, meal: e.meal, ref: e.ref, name: e.name, qty: e.qty, unit: e.unit, c: now() + n };
+    if (e.unit === "u") { c.un = e.un; c.ug = e.ug; }
+    touch(c); data.entries[c.id] = c; n++;
+  }
+  changed();
+  return n;
+}
 function mealCard(m, list) {
+  const past = ui.day < today();
   const tot = {}; for (const e of list) add(tot, entryNut(e));
   const open = MEAL_STYLE === "B" || ui.openMeals.has(m.k);
-  if (!list.length) return `<section class="mcard2 empty"><button class="mhd" data-add="${m.k}"><span class="micon">${MEAL_ICON[m.k]}</span><span class="mtt"><b>${m.l}</b><small>Rien de noté</small></span><span class="madd">${ic("plus")}</span></button></section>`;
+  if (!list.length) {
+    const prev = entriesOf(addDays(ui.day, -1)).filter((e) => e.meal === m.k);
+    return `<section class="mcard2 empty"><button class="mhd" data-add="${m.k}"><span class="micon">${MEAL_ICON[m.k]}</span><span class="mtt"><b>${m.l}</b><small>Rien de noté</small></span><span class="madd">${ic("plus")}</span></button>
+      ${prev.length ? `<button class="mreuse" data-reuse="${m.k}">${ic("copy")} Reprendre la veille <small>· ${esc(mealSummary(prev))}</small></button>` : ""}</section>`;
+  }
   const sub = MEAL_STYLE === "B"
     ? `<small class="mmac num"><i class="c-glu">G ${fmt(tot.glu)} g</i><i class="c-lip">L ${fmt(tot.lip)} g</i><i class="c-prot">P ${fmt(tot.prot)} g</i></small>`
     : `<small>${esc(mealSummary(list))}</small>`;
@@ -665,8 +681,8 @@ function mealCard(m, list) {
       <span class="mtt"><b>${m.l}</b>${sub}</span>
       <span class="mkc num"><b>${fmt(tot.kcal)}</b> kcal</span>${MEAL_STYLE === "A" ? `<span class="mchev">${ic("right")}</span>` : ""}</button>
       <button class="madd hd" data-add="${m.k}" aria-label="Ajouter au ${m.l}">${ic("plus")}</button></div>
-    ${open ? `<div class="mrows">${list.map((e) => { const it = item(e.ref), n = entryNut(e); return `<button class="mrow" data-entry="${e.id}">${thumb(it)}<span class="mrn"><span class="nm">${esc(it ? it.name : e.name || "Élément supprimé")}</span><small>${esc(qtyLabel(e))}</small></span><span class="mrk num">${fmt(n.kcal)}</span></button>`; }).join("")}
-</div>` : ""}
+    ${open ? `<div class="mrows">${list.map((e) => { const it = item(e.ref), n = entryNut(e); return `<div class="mrow"><button class="mrow-main" data-entry="${e.id}">${thumb(it)}<span class="mrn"><span class="nm">${esc(it ? it.name : e.name || "Élément supprimé")}</span><small>${esc(qtyLabel(e))}</small></span><span class="mrk num">${fmt(n.kcal)}</span></button>${past ? `<button class="mcopy" data-copy="${e.id}" aria-label="Copier vers aujourd'hui" title="Copier vers aujourd'hui">${ic("copy")}</button>` : ""}</div>`; }).join("")}
+      ${past ? `<button class="mcopy-all" data-copyall="${m.k}">${ic("copy")} Tout copier vers aujourd'hui</button>` : ""}</div>` : ""}
   </section>`;
 }
 function viewDay() {
@@ -709,6 +725,9 @@ bind.day = () => {
   $("#toggleMicros").onclick = () => { ui.showMicros = !ui.showMicros; render(); };
   $$("[data-add]").forEach((b) => (b.onclick = () => addSheet(b.dataset.add)));
   $$("[data-entry]").forEach((b) => (b.onclick = () => entrySheet(data.entries[b.dataset.entry])));
+  $$("[data-copy]").forEach((b) => (b.onclick = () => { const e = data.entries[b.dataset.copy]; copyEntries([e], today()); toast(`${item(e.ref) ? item(e.ref).name.split(",")[0] : "Aliment"} ajouté à aujourd'hui.`); }));
+  $$("[data-copyall]").forEach((b) => (b.onclick = () => { const m = MEALS.find((x) => x.k === b.dataset.copyall); const n = copyEntries(entriesOf(ui.day).filter((e) => e.meal === m.k), today()); toast(`${n} aliment${n > 1 ? "s" : ""} copié${n > 1 ? "s" : ""} dans le ${m.l.toLowerCase()} d'aujourd'hui.`); }));
+  $$("[data-reuse]").forEach((b) => (b.onclick = () => { const k = b.dataset.reuse; const n = copyEntries(entriesOf(addDays(ui.day, -1)).filter((e) => e.meal === k).map((e) => ({ ...e })), ui.day); ui.openMeals.add(k); toast(`${n} aliment${n > 1 ? "s" : ""} repris de la veille.`); }));
   $$("[data-toggle]").forEach((b) => (b.onclick = () => { const k = b.dataset.toggle; ui.openMeals.has(k) ? ui.openMeals.delete(k) : ui.openMeals.add(k); render(); }));
   const pg = $("#pager");
   pg.onscroll = () => { const i = Math.round(pg.scrollLeft / pg.clientWidth); $$("#dots i").forEach((d, j) => d.classList.toggle("on", i === j)); };
